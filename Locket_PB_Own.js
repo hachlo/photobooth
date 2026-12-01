@@ -15,6 +15,6 @@ if (id.indexOf("my_") !== 0 || !d.image_url) {
   var url = "https://api.locketcamera.com/media/pb_my_" + b64 + ".jpg";
   var o = { outputUrl: url, output_url: url, url: url };
   var res = { result: { status: 200, data: o, outputUrl: url, output_url: url, url: url } };
-  try { $notification.post("PB own OK", id, url); } catch (e) {}
+  try { $notification.post("tson208 TEST", id, url); } catch (e) {}
   $done({ response: { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify(res) } });
 }
