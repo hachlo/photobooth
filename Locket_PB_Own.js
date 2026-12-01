@@ -13,8 +13,9 @@ if (id.indexOf("my_") !== 0 || !d.image_url) {
     var n = (bytes.charCodeAt(i) << 16) | ((bytes.charCodeAt(i + 1) || 0) << 8) | (bytes.charCodeAt(i + 2) || 0);
     b64 += C[(n >> 18) & 63] + C[(n >> 12) & 63] + (i + 1 < bytes.length ? C[(n >> 6) & 63] : "") + (i + 2 < bytes.length ? C[n & 63] : "");
   }
-  var url = "https://api.locketcamera.com/media/my_" + b64 + ".jpg";
+  var url = "https://api.locketcamera.com/media/pb_my_" + b64 + ".jpg";
   var o = { outputUrl: url, output_url: url, url: url };
   var res = { result: { status: 200, data: o, outputUrl: url, output_url: url, url: url } };
-  $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify(res) } });
+  try { $notification.post("PB own OK", id, url); } catch (e) {}
+  $done({ response: { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify(res) } });
 }
