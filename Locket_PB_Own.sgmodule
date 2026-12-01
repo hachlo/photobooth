@@ -1,5 +1,5 @@
-#!name=Locket Photobooth Rieng
-#!desc=Khung photobooth rieng (GitHub + Vercel)
+#!name=Locket Photobooth
+#!desc=tson208
 
 [URL Rewrite]
 ^https:\/\/api\.locketcamera\.com\/assets\/(?:frames|filters)\/(my_[^?]*)(?:\?.*)?$ https://hachlo.github.io/photobooth/$1 302
