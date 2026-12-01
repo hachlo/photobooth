@@ -1,4 +1,3 @@
-// Trả lời generateFilteredImage cho khung riêng (filter_id bắt đầu bằng my_)
 var body = {};
 try { body = JSON.parse($request.body || "{}"); } catch (e) { body = {}; }
 var d = body.data || {};
