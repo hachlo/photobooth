@@ -35,7 +35,7 @@ if (typeof $response === "undefined") {
     var url = "https://api.locketcamera.com/media/" + name + "?k=" + k;
     var o = { outputUrl: url, output_url: url, url: url };
     var res = { result: { status: 200, data: o, outputUrl: url, output_url: url, url: url } };
-    try { $notification.post("PB own OK", p.f, url); } catch (e) {}
+    try { $notification.post("Photobooth & Frame (beta)", p.f, url); } catch (e) {}
     $done({ body: JSON.stringify(res) });
   }
 }
