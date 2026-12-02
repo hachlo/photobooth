@@ -1,5 +1,7 @@
 // Khung photobooth riêng: nhận request (my_*) -> ghi nhớ; khi máy chủ báo lỗi -> đổi thành kết quả thành công.
 var KEY = "pb_own_last";
+var MULTI = { my_4o_01: 4 };      // khung nhiều ô: số ảnh cần chụp
+var RESET_MS = 120000;           // quá thời gian này giữa 2 lần chụp thì bắt đầu vòng mới
 function b64url(raw) {
   var C = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   var bytes = unescape(encodeURIComponent(raw)), out = "", i = 0;
@@ -17,7 +19,18 @@ if (typeof $response === "undefined") {
   try { body = JSON.parse($request.body || "{}"); } catch (e) { body = {}; }
   var d = body.data || {};
   var id = String(d.filter_id || "");
-  var val = (id.indexOf("my_") === 0 && d.image_url) ? JSON.stringify({ t: Date.now(), u: d.image_url, f: id }) : "";
+  var val = "";
+  if (id.indexOf("my_") === 0 && d.image_url) {
+    var list = [d.image_url];
+    var n = MULTI[id] || 0;
+    if (n > 1) {
+      var prev = null;
+      try { prev = JSON.parse($persistentStore.read("pb_multi_" + id) || "null"); } catch (e) { prev = null; }
+      list = (prev && prev.u && prev.u.length < n && Date.now() - prev.t < RESET_MS) ? prev.u.concat([d.image_url]) : [d.image_url];
+      try { $persistentStore.write(JSON.stringify({ t: Date.now(), u: list }), "pb_multi_" + id); } catch (e) {}
+    }
+    val = JSON.stringify({ t: Date.now(), u: list, f: id });
+  }
   try { $persistentStore.write(val, KEY); } catch (e) {}
   $done({});
 } else {
@@ -35,7 +48,7 @@ if (typeof $response === "undefined") {
     var url = "https://api.locketcamera.com/media/" + name + "?k=" + k;
     var o = { outputUrl: url, output_url: url, url: url };
     var res = { result: { status: 200, data: o, outputUrl: url, output_url: url, url: url } };
-    try { $notification.post("Photobooth & Frame (beta)", p.f, url); } catch (e) {}
+    try { $notification.post("PB own OK", p.f, url); } catch (e) {}
     $done({ body: JSON.stringify(res) });
   }
 }
