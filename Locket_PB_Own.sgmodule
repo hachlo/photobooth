@@ -1,12 +1,13 @@
-#!name=Locket Photobooth
-#!desc=tson208
+#!name=Locket Photobooth Rieng
+#!desc=Khung photobooth rieng (GitHub + Vercel)
 
 [URL Rewrite]
 ^https:\/\/api\.locketcamera\.com\/assets\/(?:frames|filters)\/(my_[^?]*)(?:\?.*)?$ https://hachlo.github.io/photobooth/$1 302
-^https:\/\/api\.locketcamera\.com\/media\/my_([^?\/]*)\.jpg(?:\?.*)?$ https://photobooth-compose.vercel.app/api/compose?k=$1 302
+^https:\/\/api\.locketcamera\.com\/media\/pb_[0-9]{10}_[0-9a-f]{16}\.jpg\?k=([^&]*).*$ https://photobooth-compose.vercel.app/api/compose?k=$1 302
 
 [Script]
-pb_own = type=http-request,pattern=^https:\/\/api\.locketcamera\.com\/generateFilteredImage,requires-body=1,max-size=0,script-path=https://hachlo.github.io/photobooth/Locket_PB_Own.js
+pb_own_req = type=http-request,pattern=^https:\/\/api\.locketcamera\.com\/generateFilteredImage,requires-body=1,max-size=0,script-path=https://hachlo.github.io/photobooth/Locket_PB_Own.js
+pb_own_res = type=http-response,pattern=^https:\/\/api\.locketcamera\.com\/generateFilteredImage,requires-body=1,max-size=0,script-path=https://hachlo.github.io/photobooth/Locket_PB_Own.js
 
 [MITM]
 hostname = %APPEND% api.locketcamera.com
