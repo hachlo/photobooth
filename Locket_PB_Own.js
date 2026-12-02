@@ -1,6 +1,9 @@
 // Khung photobooth riêng: nhận request (my_*) -> ghi nhớ; khi máy chủ báo lỗi -> đổi thành kết quả thành công.
 var KEY = "pb_own_last";
-var MULTI = { my_4o_01: 4 };      // khung nhiều ô: số ảnh cần chụp
+var MULTI = {
+  my_4o_01: 4,
+  my_hk_02: 4
+};      // khung nhiều ô: số ảnh cần chụp
 var RESET_MS = 120000;           // quá thời gian này giữa 2 lần chụp thì bắt đầu vòng mới
 function b64url(raw) {
   var C = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
