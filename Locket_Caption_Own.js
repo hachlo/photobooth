@@ -3,6 +3,7 @@
 var QUOTES = [
   ["Tôi ổn, chỉ là hơi mệt thôi 🙂", "tson"],
   ["Cứ sống chậm lại một chút 🌿", "tson"],
+  ["Muốn ngồi ở một vị trí không ai ngồi được, thì phải chịu một cảm giác không ai chịu được.", "Sơn Tùng M-TP"],
   ["Nhớ ai đó nhiều lắm 💭", "tson"],
   ["Hôm nay vậy là đủ rồi ✨", "tson"],
   ["Không sao đâu, mai lại là một ngày mới ☀️", "tson"],
