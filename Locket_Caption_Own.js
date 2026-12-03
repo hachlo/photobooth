@@ -4,8 +4,6 @@
 // Chip trích dẫn: ["câu", "tác giả"]
 var QUOTES = [
   ["Tôi ổn, chỉ là hơi mệt thôi 🙂", "tson"],
-  ["Chúng mày điếc ko sợ súng à", "Sếp Thu - A1-K17 Trường THPT Hùng Vương"],
-  ["Muốn ngồi ở một vị trí không ai ngồi được, thì phải chịu một cảm giác không ai chịu được.", "Sơn Tùng M-TP"],
   ["Cứ sống chậm lại một chút 🌿", "tson"],
   ["Nhớ ai đó nhiều lắm 💭", "tson"],
   ["Hôm nay vậy là đủ rồi ✨", "tson"],
@@ -107,5 +105,19 @@ if (typeof $response === "undefined") {
   var diag = (schema ? "schema=OK" : "schema=KHONG") + " news=" + (ctx.news ? "Y" : "N") + " model=" + (md ? md[1] : "?") +
     " desc=" + dm.slice(-2).join(" | ").slice(0, 160) + " len=" + reqBody.length;
   try { $notification.post("Caption own OK", Object.keys(obj).join(","), diag); } catch (e) {}
+  // thông báo thứ hai: cấu trúc request (chuỗi dài bị cắt) để biết chip này gửi gì
+  function summ(v, d) {
+    if (typeof v === "string") return v.length > 40 ? v.slice(0, 40) + "…(" + v.length + ")" : v;
+    if (v === null || typeof v !== "object") return v;
+    if (Array.isArray(v)) return v.length ? [summ(v[0], d + 1), "+" + (v.length - 1)] : [];
+    if (d > 9) return "{…}";
+    var o = {};
+    for (var k in v) o[k] = (k === "analytics") ? "…" : summ(v[k], d + 1);
+    return o;
+  }
+  var sm = "";
+  try { sm = JSON.stringify(summ(JSON.parse(reqBody), 0)); }
+  catch (e) { sm = "PARSE_ERR " + e + " HEAD=" + reqBody.slice(0, 200) + " TAIL=" + reqBody.slice(-300); }
+  try { $notification.post("Caption REQ", "len=" + reqBody.length, sm.slice(0, 1500)); } catch (e) {}
   $done({ body: JSON.stringify(res) });
 }
