@@ -4,8 +4,6 @@
 // Chip trích dẫn: ["câu", "tác giả"]
 var QUOTES = [
   ["Tôi ổn, chỉ là hơi mệt thôi 🙂", "tson"],
-  ["Chúng mày điếc ko sợ súng à", "Sếp Thu - A1-K17 Trường THPT Hùng Vương"],
-  ["Muốn ngồi ở một vị trí không ai ngồi được, thì phải chịu một cảm giác không ai chịu được.", "Sơn Tùng M-TP"],
   ["Cứ sống chậm lại một chút 🌿", "tson"],
   ["Nhớ ai đó nhiều lắm 💭", "tson"],
   ["Hôm nay vậy là đủ rồi ✨", "tson"],
@@ -71,6 +69,19 @@ function gen(s, key) {
   }
   return pick(ctx.news ? NEWS : LINES);
 }
+// Nhận ra chip Tin nóng: chỉ tìm "breaking" ngoài phần analytics và ngoài chuỗi dài (ảnh)
+function isNews(body) {
+  try {
+    var j = JSON.parse(body);
+    if (j && j.data) delete j.data.analytics;
+    var s = JSON.stringify(j, function (k, v) {
+      return (typeof v === "string" && v.length > 300) ? "" : v;
+    });
+    return /breaking/i.test(s);
+  } catch (e) {
+    return /breaking/i.test(body.slice(-3000));
+  }
+}
 function shuffle(a) {
   a = a.slice();
   for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
@@ -92,7 +103,7 @@ if (typeof $response === "undefined") {
   var obj;
   if (schema) {
     ctx.quoteMode = !!(schema.properties && schema.properties.quotes);
-    ctx.news = /breaking|news|headline|tin n/i.test(reqBody);
+    ctx.news = isNews(reqBody);
     ctx.qs = shuffle(ctx.news ? NEWS.map(function (n) { return [n, "LNN Live"]; }) : QUOTES);
     obj = gen(schema, "");
   } else {
