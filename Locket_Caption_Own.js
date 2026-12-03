@@ -1,7 +1,9 @@
+// Thay phản hồi generateCaption (chip trích dẫn, tin nóng...) bằng nội dung của riêng bạn.
+// Script đọc schema trong request rồi tự tạo dữ liệu đúng cấu trúc.
+
+// Chip trích dẫn: ["câu", "tác giả"]
 var QUOTES = [
   ["Tôi ổn, chỉ là hơi mệt thôi 🙂", "tson"],
-  ["Chúng mày điếc ko sợ súng à", "Sếp Thu - A1-K17 Trường THPT Hùng Vương"],
-  ["Muốn ngồi ở một vị trí không ai ngồi được, thì phải chịu một cảm giác không ai chịu được.", "Sơn Tùng M-TP"],
   ["Cứ sống chậm lại một chút 🌿", "tson"],
   ["Nhớ ai đó nhiều lắm 💭", "tson"],
   ["Hôm nay vậy là đủ rồi ✨", "tson"],
@@ -9,7 +11,7 @@ var QUOTES = [
   ["Ổn là được, không cần hoàn hảo", "tson"],
   ["Đi chậm thôi, đường còn dài", "tson"]
 ];
-
+// Chip Tin nóng (LNN Live): sửa dòng tin tuỳ ý
 var NEWS = [
   "Tin nóng: tôi vẫn ổn, đừng lo",
   "Khẩn: cần cà phê ngay lập tức",
@@ -17,7 +19,7 @@ var NEWS = [
   "Cập nhật: vẫn sống, vẫn đi làm",
   "Nóng: có người đang nhớ bạn"
 ];
-
+// Các chip còn lại (không phải trích dẫn, không phải tin nóng)
 var LINES = [
   "Tôi vừa ổn lại sau một đêm dài",
   "Hôm nay có người nhớ bạn, đoán xem là ai",
@@ -26,424 +28,109 @@ var LINES = [
   "Khẩn: cần cà phê ngay lập tức"
 ];
 
-function pick(a) {
-  return a[Math.floor(Math.random() * a.length)];
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+function num(v) {
+  if (v && typeof v === "object" && v.value !== undefined) v = v.value;
+  v = Number(v); return isFinite(v) ? v : 0;
 }
-
+function findSchema(o, d) {
+  if (!o || typeof o !== "object" || d > 8) return null;
+  if (o.properties && typeof o.properties === "object" && o.type === "object") return o;
+  for (var k in o) { var r = findSchema(o[k], d + 1); if (r) return r; }
+  return null;
+}
+var ctx = { quoteMode: false, qi: 0, qs: [] };
+function gen(s, key) {
+  if (!s || typeof s !== "object") return "";
+  if (s.enum && s.enum.length) return s.enum[ctx.qi % s.enum.length];
+  var t = s.type;
+  if (t === "object" || s.properties) {
+    var o = {}, p = s.properties || {};
+    for (var k in p) o[k] = gen(p[k], k);
+    return o;
+  }
+  if (t === "array") {
+    var n = Math.max(1, Math.min(num(s.maxItems) || 3, num(s.minItems) > 0 ? Math.max(num(s.minItems), num(s.maxItems) || 0) : 10));
+    var a = [];
+    for (var i = 0; i < n; i++) {
+      ctx.qi = i;
+      a.push(gen(s.items, key));
+    }
+    return a;
+  }
+  if (t === "integer" || t === "number") return 1;
+  if (t === "boolean") return true;
+  // chuỗi
+  var kk = String(key || "").toLowerCase();
+  if (ctx.quoteMode) {
+    var q = ctx.qs[ctx.qi % ctx.qs.length];
+    if (kk.indexOf("attrib") >= 0 || kk.indexOf("author") >= 0 || kk.indexOf("source") >= 0) return q[1];
+    return q[0];
+  }
+  return pick(ctx.news ? NEWS : LINES);
+}
+// Nhận ra chip Tin nóng: chỉ tìm "breaking" ngoài phần analytics và ngoài chuỗi dài (ảnh)
+function isNews(body) {
+  try {
+    var j = JSON.parse(body);
+    if (j && j.data) delete j.data.analytics;
+    var s = JSON.stringify(j, function (k, v) {
+      return (typeof v === "string" && v.length > 300) ? "" : v;
+    });
+    return /breaking/i.test(s);
+  } catch (e) {
+    return /breaking/i.test(body.slice(-3000));
+  }
+}
 function shuffle(a) {
   a = a.slice();
-  for (var i = a.length - 1; i > 0; i--) {
-    var j = Math.floor(Math.random() * (i + 1));
-    var t = a[i];
-    a[i] = a[j];
-    a[j] = t;
-  }
+  for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
   return a;
 }
 
-function parse(s) {
-  try {
-    return JSON.parse(s);
-  } catch (e) {
-    return null;
-  }
-}
-
-function num(v) {
-  if (v && typeof v === "object") v = v.value;
-  return Number(v) || 0;
-}
-
-function typ(s) {
-  var t = s && s.type;
-  return String(Array.isArray(t) ? t.filter(function(x) {
-    return x !== "null";
-  })[0] : t || "").toLowerCase();
-}
-
-function inspectRequest(raw) {
-  var j = parse(raw);
-  var schemas = [], clues = [], paths = [], count = 0;
-
-  function walk(v, path, depth) {
-    if (++count > 10000 || depth > 18 || v == null) return;
-
-    if (/analytics|authorization|token|image|base64|inline_data|inlineData/i.test(path.split(".").pop())) return;
-
-    if (typeof v === "string") {
-      var t = v.trim();
-
-      if (t.length < 120000 && /^[{\[]/.test(t)) {
-        var parsed = parse(t);
-        if (parsed && typeof parsed === "object") {
-          walk(parsed, path + "(JSON)", depth + 1);
-        }
-      }
-
-      if (t.length < 12000) clues.push(t);
-      return;
-    }
-
-    if (typeof v !== "object") return;
-
-    if (v.properties && typeof v.properties === "object" && !Array.isArray(v.properties)) {
-      var keys = Object.keys(v.properties).join(" ");
-      var score = /schema|response.?format|response.?json/i.test(path) ? 5 : 0;
-
-      if (/quotes|headline|breaking|news|caption/i.test(keys)) {
-        score += 10;
-      }
-
-      schemas.push({
-        s: v,
-        path: path,
-        score: score
-      });
-    }
-
-    Object.keys(v).forEach(function(k) {
-      if (depth < 4 && !/^\d+$/.test(k) && paths.length < 45) {
-        paths.push(path ? path + "." + k : k);
-      }
-
-      if (!/^\d+$/.test(k)) clues.push(k);
-
-      walk(v[k], path ? path + "." + k : k, depth + 1);
-    });
-  }
-
-  walk(j, "", 0);
-
-  schemas.sort(function(a, b) {
-    return b.score - a.score;
-  });
-
-  var chosen = schemas[0];
-  var keys = chosen ? Object.keys(chosen.s.properties).join(" ") : "";
-  var hint = clues.join(" ");
-
-  var news = /breaking[\s_-]*news|\bheadlines?\b|\blnn\b|tin nóng|news[\s_-]*caption/i;
-  var quote = /\bquotes?\b|quote[\s_-]*caption|trích dẫn/i;
-
-  var mode = /\bquotes\b/i.test(keys) ? "quote"
-    : news.test(keys) || /\bnews\b/i.test(keys) ? "news"
-    : news.test(hint) ? "news"
-    : quote.test(hint) ? "quote"
-    : "unknown";
-
-  return {
-    schema: chosen ? chosen.s : null,
-    schemaPath: chosen ? chosen.path : "",
-    mode: mode,
-    paths: paths,
-    parsed: !!j,
-    length: raw.length
-  };
-}
-
-function quoteFallback() {
-  var qs = shuffle(QUOTES);
-  var cats = [
-    "pop_music",
-    "greek_philosophy",
-    "famous_modern_figures",
-    "film_and_tv",
-    "athlete"
-  ];
-
-  return {
-    quotes: qs.slice(0, 5).map(function(p, i) {
-      return {
-        category: cats[i],
-        quote: p[0],
-        attribution: p[1]
-      };
-    })
-  };
-}
-
-function generate(schema, mode) {
-  var qs = shuffle(QUOTES);
-  var ns = shuffle(NEWS);
-
-  function gen(s, key, i, depth) {
-    if (!s || typeof s !== "object" || depth > 18) return "";
-
-    if (s.const !== undefined) return s.const;
-
-    if (Array.isArray(s.enum) && s.enum.length) {
-      return s.enum[i % s.enum.length];
-    }
-
-    var t = typ(s);
-    var k = String(key || "").toLowerCase();
-
-    if (t === "object" || s.properties) {
-      var o = {};
-
-      Object.keys(s.properties || {}).forEach(function(p) {
-        o[p] = gen(s.properties[p], p, i, depth + 1);
-      });
-
-      return o;
-    }
-
-    if (t === "array" || s.items) {
-      var min = num(s.minItems);
-      var max = s.maxItems === undefined ? 10 : num(s.maxItems);
-      var n = Math.min(max, Math.max(min, mode === "quote" ? 5 : 3));
-
-      var a = [];
-
-      for (var x = 0; x < n; x++) {
-        a.push(gen(s.items, key, x, depth + 1));
-      }
-
-      return a;
-    }
-
-    if (t === "integer" || t === "number") {
-      return Math.max(
-        s.minimum === undefined ? 1 : num(s.minimum),
-        Math.min(1, s.maximum === undefined ? 1 : num(s.maximum))
-      );
-    }
-
-    if (t === "boolean") return true;
-
-    var q = qs[i % qs.length];
-
-    var str = mode === "quote"
-      ? (/attrib|author|source/.test(k) ? q[1] : q[0])
-      : mode === "news"
-      ? (/author|source|publisher/.test(k) ? "LNN Live" : ns[i % ns.length])
-      : pick(LINES);
-
-    if (s.maxLength !== undefined) {
-      str = Array.from(str).slice(0, num(s.maxLength)).join("");
-    }
-
-    return str;
-  }
-
-  return gen(schema, "", 0, 0);
-}
-
-function editNewsResponse(original) {
-  if (!original || !original.result) return null;
-
-  var r = original.result;
-
-  if (r.status !== undefined && num(r.status) !== 200) return null;
-
-  var changed = 0, n = 0;
-
-  function visit(v, key, depth) {
-    if (depth > 16 || v == null) return v;
-
-    var k = String(key || "").toLowerCase();
-
-    if (
-      typeof v === "string" &&
-      /^(headline|headlines|breaking_news|breakingnews|news|title|caption|text|content|summary|description|body)$/.test(k)
-    ) {
-      changed++;
-      return NEWS[n++ % NEWS.length];
-    }
-
-    if (Array.isArray(v)) {
-      return v.map(function(x) {
-        return visit(x, key, depth + 1);
-      });
-    }
-
-    if (typeof v === "object") {
-      Object.keys(v).forEach(function(p) {
-        v[p] = visit(v[p], p, depth + 1);
-      });
-    }
-
-    return v;
-  }
-
-  visit(r.data || r, "", 0);
-
-  if (r.data) {
-    Object.keys(r).forEach(function(k) {
-      if (
-        k !== "data" &&
-        k !== "status" &&
-        Object.prototype.hasOwnProperty.call(r.data, k)
-      ) {
-        r[k] = r.data[k];
-      }
-    });
-  }
-
-  return changed ? original : null;
-}
-
-function notify(title, sub, msg) {
-  try {
-    $notification.post(title, sub, msg);
-  } catch (e) {}
-}
-
-function run() {
-  var isRes = typeof $response !== "undefined";
-
-  var raw = typeof $request !== "undefined"
-    ? ($request.body || "")
-    : "";
-
-  var info = inspectRequest(raw);
-
-  if (!isRes) {
-  if (info.mode === "news") {
-    var headline = "BREAKING NEWS: " + pick(NEWS);
-    var data = {
-        caption: headline,
-        text: headline,
-        headline: headline
-    };
-
-    var result = {
-        result: {
-            status: 200,
-            data: data,
-            caption: headline,
-            text: headline,
-            headline: headline
-        }
-    };
-
-    notify("NEWS V8 LOCAL", "Tin nóng riêng", headline);
-
-    return $done({
-        response: {
-            status: 200,
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(result)
-        }
-    });
-}
-    try {
-      $persistentStore.write("", "cap_own_req");
-
-      $persistentStore.write(
-        JSON.stringify({
-          time: Date.now(),
-          info: info
-        }),
-        "cap_own_meta_v2"
-      );
-    } catch (e) {}
-
-    return $done({});
-  }
-
-  if (!raw) {
-    try {
-      var cached = parse(
-        $persistentStore.read("cap_own_meta_v2") || ""
-      );
-
-      if (cached && Date.now() - cached.time < 60000) {
-        info = cached.info;
-      }
-    } catch (e) {}
-  }
-
-  try {
-    $persistentStore.write("", "cap_own_meta_v2");
-  } catch (e) {}
-
-  var original = parse($response.body || "");
-  var r = original && original.result;
-  var d = r && (r.data || r);
-  var keys = d && typeof d === "object" ? Object.keys(d) : [];
-
-if (info.mode === "news") {
-    var msg = "HTTP=" + $response.status +
-        "\nResult=" + (r ? r.status : "?") +
-        "\nData type=" + typeof (r && r.data) +
-        "\nKeys=" + keys.join(",");
-    notify("NEWS V7 CHECK", "Response", msg);
-    return $done({});
-}
-  
-  if (info.mode === "unknown") {
-    if (keys.indexOf("quotes") >= 0) {
-      info.mode = "quote";
-    } else if (keys.some(function(k) {
-      return /news|headline/i.test(k);
-    })) {
-      info.mode = "news";
-    }
-  }
-
-  var res = null, obj = null;
-
-  if (info.mode === "quote") {
-    obj = info.schema && info.schema.properties.quotes
-      ? generate(info.schema, "quote")
-      : quoteFallback();
-
-  } else if (info.mode === "news") {
-    if (info.schema && !info.schema.properties.quotes) {
-      obj = generate(info.schema, "news");
-    } else {
-      res = editNewsResponse(original);
-    }
-  }
-
-  if (obj && typeof obj === "object" && !Array.isArray(obj)) {
-    res = {
-      result: {
-        status: 200,
-        data: obj
-      }
-    };
-
-    Object.keys(obj).forEach(function(k) {
-      if (k !== "status" && k !== "data") {
-        res.result[k] = obj[k];
-      }
-    });
-  }
-
-  var diag = "mode=" + info.mode +
-    " schema=" + (info.schema ? "OK" : "KHONG") +
-    " len=" + info.length +
-    " resp=" + keys.join(",");
-
-  if (res) {
-    notify("Caption V2 OK", info.mode, diag);
-
-    return $done({
-      body: JSON.stringify(res)
-    });
-  }
-
-  notify(
-    "Caption V2 Debug",
-    "Giữ response gốc",
-    diag + " fields=" + info.paths.join(",").slice(0, 700)
-  );
-
-  return $done({});
-}
-
-try {
-  run();
-} catch (e) {
-  notify(
-    "Caption V2 Error",
-    "Giữ response gốc",
-    String(e.message || e)
-  );
-
+if (typeof $response === "undefined") {
+  try { $persistentStore.write($request.body || "", "cap_own_req"); } catch (e) {}
   $done({});
+} else {
+  var reqBody = "";
+  try { reqBody = $persistentStore.read("cap_own_req") || ""; } catch (e) {}
+  var schema = null, desc = "";
+  try {
+    var rj = JSON.parse(reqBody);
+    schema = findSchema(rj, 0);
+    desc = JSON.stringify(rj.data && rj.data.description || "") ;
+  } catch (e) {}
+  var obj;
+  if (schema) {
+    ctx.quoteMode = !!(schema.properties && schema.properties.quotes);
+    ctx.news = isNews(reqBody);
+    ctx.qs = shuffle(ctx.news ? NEWS.map(function (n) { return [n, "LNN Live"]; }) : QUOTES);
+    obj = gen(schema, "");
+  } else {
+    // không đọc được schema: dự phòng theo kiểu trích dẫn
+    var qs = shuffle(QUOTES), cats = ["pop_music", "greek_philosophy", "famous_modern_figures", "film_and_tv", "athlete"];
+    obj = { quotes: qs.slice(0, 5).map(function (p, i) { return { category: cats[i], quote: p[0], attribution: p[1] }; }) };
+  }
+  var res = { result: { status: 200, data: obj } };
+  for (var k in obj) res.result[k] = obj[k];
+  var dm = reqBody.match(/"description":"([^"]*)"/g) || [];
+  var md = reqBody.match(/"model":"([^"]*)"/);
+  var diag = (schema ? "schema=OK" : "schema=KHONG") + " news=" + (ctx.news ? "Y" : "N") + " model=" + (md ? md[1] : "?") +
+    " desc=" + dm.slice(-2).join(" | ").slice(0, 160) + " len=" + reqBody.length;
+  try { $notification.post("Caption own OK", Object.keys(obj).join(","), diag); } catch (e) {}
+  // thông báo thứ hai: cấu trúc request (chuỗi dài bị cắt) để biết chip này gửi gì
+  function summ(v, d) {
+    if (typeof v === "string") return v.length > 40 ? v.slice(0, 40) + "…(" + v.length + ")" : v;
+    if (v === null || typeof v !== "object") return v;
+    if (Array.isArray(v)) return v.length ? [summ(v[0], d + 1), "+" + (v.length - 1)] : [];
+    if (d > 9) return "{…}";
+    var o = {};
+    for (var k in v) o[k] = (k === "analytics") ? "…" : summ(v[k], d + 1);
+    return o;
+  }
+  var sm = "";
+  try { sm = JSON.stringify(summ(JSON.parse(reqBody), 0)); }
+  catch (e) { sm = "PARSE_ERR " + e + " HEAD=" + reqBody.slice(0, 200) + " TAIL=" + reqBody.slice(-300); }
+  try { $notification.post("Caption REQ", "len=" + reqBody.length, sm.slice(0, 1500)); } catch (e) {}
+  $done({ body: JSON.stringify(res) });
 }
