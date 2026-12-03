@@ -1,33 +1,106 @@
-// Thay phản hồi generateCaption (chip trích dẫn) bằng câu của riêng bạn.
-// Mỗi dòng: ["câu trích dẫn", "tên tác giả / nguồn"]. Thêm bớt tuỳ ý, nhớ dấu phẩy cuối dòng.
+// Thay phản hồi generateCaption (chip trích dẫn, tin nóng...) bằng nội dung của riêng bạn.
+// Script đọc schema trong request rồi tự tạo dữ liệu đúng cấu trúc.
+
+// Chip trích dẫn: ["câu", "tác giả"]
 var QUOTES = [
   ["Tôi ổn, chỉ là hơi mệt thôi 🙂", "tson"],
   ["Cứ sống chậm lại một chút 🌿", "tson"],
-  ["Chúng mày điếc ko sợ súng à", "Sếp Thu - A1-K17 Trường THPT Hùng Vương"],
-  ["Muốn ngồi ở một vị trí không ai ngồi được, thì phải chịu một cảm giác không ai chịu được.", "Sơn Tùng M-TP"],
   ["Nhớ ai đó nhiều lắm 💭", "tson"],
   ["Hôm nay vậy là đủ rồi ✨", "tson"],
   ["Không sao đâu, mai lại là một ngày mới ☀️", "tson"],
   ["Ổn là được, không cần hoàn hảo", "tson"],
   ["Đi chậm thôi, đường còn dài", "tson"]
 ];
-var CATS = ["pop_music", "greek_philosophy", "famous_modern_figures", "film_and_tv", "athlete"];
+// Chip Tin nóng (LNN Live): sửa dòng tin tuỳ ý
+var NEWS = [
+  "Tin nóng: tôi vẫn ổn, đừng lo",
+  "Khẩn: cần cà phê ngay lập tức",
+  "Vừa xảy ra: mai lại là một ngày mới",
+  "Cập nhật: vẫn sống, vẫn đi làm",
+  "Nóng: có người đang nhớ bạn"
+];
+// Các chip còn lại (không phải trích dẫn, không phải tin nóng)
+var LINES = [
+  "Tôi vừa ổn lại sau một đêm dài",
+  "Hôm nay có người nhớ bạn, đoán xem là ai",
+  "Cập nhật: vẫn ổn, vẫn sống, vẫn đi làm",
+  "Tin nóng: mai lại là một ngày mới",
+  "Khẩn: cần cà phê ngay lập tức"
+];
+
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+function num(v) {
+  if (v && typeof v === "object" && v.value !== undefined) v = v.value;
+  v = Number(v); return isFinite(v) ? v : 0;
+}
+function findSchema(o, d) {
+  if (!o || typeof o !== "object" || d > 8) return null;
+  if (o.properties && typeof o.properties === "object" && o.type === "object") return o;
+  for (var k in o) { var r = findSchema(o[k], d + 1); if (r) return r; }
+  return null;
+}
+var ctx = { quoteMode: false, qi: 0, qs: [] };
+function gen(s, key) {
+  if (!s || typeof s !== "object") return "";
+  if (s.enum && s.enum.length) return s.enum[ctx.qi % s.enum.length];
+  var t = s.type;
+  if (t === "object" || s.properties) {
+    var o = {}, p = s.properties || {};
+    for (var k in p) o[k] = gen(p[k], k);
+    return o;
+  }
+  if (t === "array") {
+    var n = Math.max(1, Math.min(num(s.maxItems) || 3, num(s.minItems) > 0 ? Math.max(num(s.minItems), num(s.maxItems) || 0) : 10));
+    var a = [];
+    for (var i = 0; i < n; i++) {
+      ctx.qi = i;
+      a.push(gen(s.items, key));
+    }
+    return a;
+  }
+  if (t === "integer" || t === "number") return 1;
+  if (t === "boolean") return true;
+  // chuỗi
+  var kk = String(key || "").toLowerCase();
+  if (ctx.quoteMode) {
+    var q = ctx.qs[ctx.qi % ctx.qs.length];
+    if (kk.indexOf("attrib") >= 0 || kk.indexOf("author") >= 0 || kk.indexOf("source") >= 0) return q[1];
+    return q[0];
+  }
+  return pick(ctx.news ? NEWS : LINES);
+}
+function shuffle(a) {
+  a = a.slice();
+  for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
 
 if (typeof $response === "undefined") {
+  try { $persistentStore.write($request.body || "", "cap_own_req"); } catch (e) {}
   $done({});
 } else {
-  var pool = QUOTES.slice();
-  for (var i = pool.length - 1; i > 0; i--) {
-    var j = Math.floor(Math.random() * (i + 1));
-    var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+  var reqBody = "";
+  try { reqBody = $persistentStore.read("cap_own_req") || ""; } catch (e) {}
+  var schema = null, desc = "";
+  try {
+    var rj = JSON.parse(reqBody);
+    schema = findSchema(rj, 0);
+    desc = JSON.stringify(rj.data && rj.data.description || "") ;
+  } catch (e) {}
+  var obj;
+  if (schema) {
+    ctx.quoteMode = !!(schema.properties && schema.properties.quotes);
+    ctx.qs = shuffle(QUOTES);
+    ctx.news = /breaking|news|headline|tin n/i.test(JSON.stringify(schema) + reqBody.slice(-400));
+    obj = gen(schema, "");
+  } else {
+    // không đọc được schema: dự phòng theo kiểu trích dẫn
+    var qs = shuffle(QUOTES), cats = ["pop_music", "greek_philosophy", "famous_modern_figures", "film_and_tv", "athlete"];
+    obj = { quotes: qs.slice(0, 5).map(function (p, i) { return { category: cats[i], quote: p[0], attribution: p[1] }; }) };
   }
-  var quotes = [];
-  for (var k = 0; k < 5; k++) {
-    var p = pool[k % pool.length];
-    quotes.push({ category: CATS[k], quote: p[0], attribution: p[1] });
-  }
-  var data = { quotes: quotes };
-  var res = { result: { status: 200, data: data, quotes: quotes } };
-  try { $notification.post("Caption own OK", quotes[0].quote, ""); } catch (e) {}
+  var res = { result: { status: 200, data: obj } };
+  for (var k in obj) res.result[k] = obj[k];
+  var shown = JSON.stringify(obj);
+  try { $notification.post("Caption own OK", Object.keys(obj).join(","), shown.slice(0, 200)); } catch (e) {}
   $done({ body: JSON.stringify(res) });
 }
