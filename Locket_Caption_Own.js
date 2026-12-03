@@ -335,6 +335,14 @@ function run() {
   var d = r && (r.data || r);
   var keys = d && typeof d === "object" ? Object.keys(d) : [];
 
+  if (info.mode === "news") {
+    var rq = parse(raw) || {};
+    var prompt = rq.data && rq.data.prompt;
+    var err = r && r.errors;
+    notify("NEWS PROMPT", "status=" + (r ? r.status : "?"), JSON.stringify(prompt || "").slice(0, 3500));
+    notify("NEWS ERROR", "Server response", JSON.stringify(err || []).slice(0, 1000));
+}
+  
   if (info.mode === "unknown") {
     if (keys.indexOf("quotes") >= 0) {
       info.mode = "quote";
