@@ -5,8 +5,6 @@
 var QUOTES = [
   ["Tôi ổn, chỉ là hơi mệt thôi 🙂", "tson"],
   ["Cứ sống chậm lại một chút 🌿", "tson"],
-  ["Chúng mày điếc ko sợ súng à", "Sếp Thu - A1-K17 Trường THPT Hùng Vương"],
-  ["Muốn ngồi ở một vị trí không ai ngồi được, thì phải chịu một cảm giác không ai chịu được.", "Sơn Tùng M-TP"],
   ["Nhớ ai đó nhiều lắm 💭", "tson"],
   ["Hôm nay vậy là đủ rồi ✨", "tson"],
   ["Không sao đâu, mai lại là một ngày mới ☀️", "tson"],
@@ -92,8 +90,8 @@ if (typeof $response === "undefined") {
   var obj;
   if (schema) {
     ctx.quoteMode = !!(schema.properties && schema.properties.quotes);
-    ctx.qs = shuffle(QUOTES);
-    ctx.news = /breaking|news|headline|tin n/i.test(JSON.stringify(schema) + reqBody.slice(-400));
+    ctx.news = /breaking|news|headline|tin n/i.test(reqBody);
+    ctx.qs = shuffle(ctx.news ? NEWS.map(function (n) { return [n, "LNN Live"]; }) : QUOTES);
     obj = gen(schema, "");
   } else {
     // không đọc được schema: dự phòng theo kiểu trích dẫn
@@ -102,7 +100,10 @@ if (typeof $response === "undefined") {
   }
   var res = { result: { status: 200, data: obj } };
   for (var k in obj) res.result[k] = obj[k];
-  var shown = JSON.stringify(obj);
-  try { $notification.post("Caption own OK", Object.keys(obj).join(","), shown.slice(0, 200)); } catch (e) {}
+  var dm = reqBody.match(/"description":"([^"]*)"/g) || [];
+  var md = reqBody.match(/"model":"([^"]*)"/);
+  var diag = (schema ? "schema=OK" : "schema=KHONG") + " news=" + (ctx.news ? "Y" : "N") + " model=" + (md ? md[1] : "?") +
+    " desc=" + dm.slice(-2).join(" | ").slice(0, 160) + " len=" + reqBody.length;
+  try { $notification.post("Caption own OK", Object.keys(obj).join(","), diag); } catch (e) {}
   $done({ body: JSON.stringify(res) });
 }
