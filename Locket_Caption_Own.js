@@ -1,35 +1,31 @@
-// Thay phản hồi generateCaption bằng câu trích dẫn của riêng bạn.
-// SỬA DANH SÁCH NÀY: thêm/bớt câu tuỳ ý (mỗi câu một dòng, nhớ dấu phẩy cuối dòng).
+// Thay phản hồi generateCaption (chip trích dẫn) bằng câu của riêng bạn.
+// Mỗi dòng: ["câu trích dẫn", "tên tác giả / nguồn"]. Thêm bớt tuỳ ý, nhớ dấu phẩy cuối dòng.
 var QUOTES = [
-  "Tôi ổn, chỉ là hơi mệt thôi 🙂",
-  "Cứ sống chậm lại một chút 🌿",
-  "Nhớ ai đó nhiều lắm 💭",
-  "Hôm nay vậy là đủ rồi ✨",
-  "Không sao đâu, mai lại là một ngày mới ☀️"
+  ["Tôi ổn, chỉ là hơi mệt thôi 🙂", "tson"],
+  ["Cứ sống chậm lại một chút 🌿", "tson"],
+  ["Nhớ ai đó nhiều lắm 💭", "tson"],
+  ["Hôm nay vậy là đủ rồi ✨", "tson"],
+  ["Không sao đâu, mai lại là một ngày mới ☀️", "tson"],
+  ["Ổn là được, không cần hoàn hảo", "tson"],
+  ["Đi chậm thôi, đường còn dài", "tson"]
 ];
+var CATS = ["pop_music", "greek_philosophy", "famous_modern_figures", "film_and_tv", "athlete"];
 
 if (typeof $response === "undefined") {
-  // ---- request: lưu lại phần cuối body để xem tham số ----
-  var tail = "";
-  try { var b = $request.body || ""; tail = b.slice(-500); } catch (e) {}
-  try { $persistentStore.write(tail, "cap_own_req_tail"); } catch (e) {}
   $done({});
 } else {
-  var q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
-  var tail2 = "";
-  try { tail2 = $persistentStore.read("cap_own_req_tail") || ""; } catch (e) {}
-  var data = {
-    caption: q, text: q, quote: q, content: q, message: q,
-    caption_text: q, captionText: q, generated_caption: q,
-    captions: [q], quotes: [q], suggestions: [q], results: [q]
-  };
-  var res = {
-    result: {
-      status: 200, data: data,
-      caption: q, text: q, quote: q, captions: [q], suggestions: [q]
-    }
-  };
-  try { $notification.post("Caption own", q, "REQ tail: " + tail2); } catch (e) {}
-  console.log("[CAPTION_OWN] " + q + " | tail=" + tail2);
+  var pool = QUOTES.slice();
+  for (var i = pool.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+  }
+  var quotes = [];
+  for (var k = 0; k < 5; k++) {
+    var p = pool[k % pool.length];
+    quotes.push({ category: CATS[k], quote: p[0], attribution: p[1] });
+  }
+  var data = { quotes: quotes };
+  var res = { result: { status: 200, data: data, quotes: quotes } };
+  try { $notification.post("Caption own OK", quotes[0].quote, ""); } catch (e) {}
   $done({ body: JSON.stringify(res) });
 }
