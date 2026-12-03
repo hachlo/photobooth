@@ -299,6 +299,12 @@ function run() {
   var info = inspectRequest(raw);
 
   if (!isRes) {
+    if (info.mode === "news") {
+    var rq = parse(raw) || {};
+    var p = rq.data && rq.data.prompt;
+    var s = typeof p === "string" ? p : JSON.stringify(p || "");
+    notify("NEWS REQUEST V5", "type=" + typeof p + " len=" + s.length, s.slice(-2500));
+}
     try {
       $persistentStore.write("", "cap_own_req");
 
