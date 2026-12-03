@@ -299,17 +299,25 @@ function run() {
   var info = inspectRequest(raw);
 
   if (!isRes) {
-   if (info.mode === "news") {
+  if (info.mode === "news") {
     var headline = "BREAKING NEWS: " + pick(NEWS);
+    var data = {
+        caption: headline,
+        text: headline,
+        headline: headline
+    };
 
     var result = {
         result: {
             status: 200,
-            data: headline
+            data: data,
+            caption: headline,
+            text: headline,
+            headline: headline
         }
     };
 
-    notify("NEWS V6 LOCAL", "Tin nóng riêng", headline);
+    notify("NEWS V8 LOCAL", "Tin nóng riêng", headline);
 
     return $done({
         response: {
