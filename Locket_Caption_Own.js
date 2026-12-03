@@ -299,11 +299,27 @@ function run() {
   var info = inspectRequest(raw);
 
   if (!isRes) {
-    if (info.mode === "news") {
-    var rq = parse(raw) || {};
-    var p = rq.data && rq.data.prompt;
-    var s = typeof p === "string" ? p : JSON.stringify(p || "");
-    notify("NEWS REQUEST V5", "type=" + typeof p + " len=" + s.length, s.slice(-2500));
+   if (info.mode === "news") {
+    var headline = "BREAKING NEWS: " + pick(NEWS);
+
+    var result = {
+        result: {
+            status: 200,
+            data: headline
+        }
+    };
+
+    notify("NEWS V6 LOCAL", "Tin nóng riêng", headline);
+
+    return $done({
+        response: {
+            status: 200,
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(result)
+        }
+    });
 }
     try {
       $persistentStore.write("", "cap_own_req");
