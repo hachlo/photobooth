@@ -357,12 +357,13 @@ function run() {
   var d = r && (r.data || r);
   var keys = d && typeof d === "object" ? Object.keys(d) : [];
 
-  if (info.mode === "news") {
-    var rq = parse(raw) || {};
-    var prompt = rq.data && rq.data.prompt;
-    var err = r && r.errors;
-    notify("NEWS PROMPT", "status=" + (r ? r.status : "?"), JSON.stringify(prompt || "").slice(0, 3500));
-    notify("NEWS ERROR", "Server response", JSON.stringify(err || []).slice(0, 1000));
+if (info.mode === "news") {
+    var msg = "HTTP=" + $response.status +
+        "\nResult=" + (r ? r.status : "?") +
+        "\nData type=" + typeof (r && r.data) +
+        "\nKeys=" + keys.join(",");
+    notify("NEWS V7 CHECK", "Response", msg);
+    return $done({});
 }
   
   if (info.mode === "unknown") {
