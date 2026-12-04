@@ -6,7 +6,7 @@ var AI_MODE = "fallback";
 var AI_LIMIT_DAY = 10;              // số lượt AI riêng tối đa mỗi ngày cho MỖI tài khoản Locket (trên máy này); 0 = không giới hạn
 // Tài khoản KHÔNG giới hạn: điền uid (hoặc phần đầu của uid). Muốn biết uid của bạn: bật DEBUG = true, áp 1 filter có sẵn, xem dòng "uid" trong thông báo FILTER REQ.
 var UNLIMITED = ["mrMHzT7C27bdAF9XOExm51ED1L72"];
-var AI_SECRET = "DOI_CHUOI_BI_MAT";   // phải trùng biến FILTER_SECRET trên Vercel (locket-ai-filter)
+var AI_SECRET = "W5ZE86HZY4ibMgfSe6OoStvdsx2UDr0W7e4t716OBnc";   // phải trùng biến FILTER_SECRET trên Vercel (locket-ai-filter)
 var DEBUG = false;                // true: hiện thông báo FILTER REQ của filter có sẵn (để bắt prompt)
 var MULTI = {
   my_4o_01: 4,
@@ -118,7 +118,7 @@ if (typeof $response === "undefined") {
         var aurl = "https://api.locketcamera.com/media/" + aname + "?k=" + ak;
         var ao = { outputUrl: aurl, output_url: aurl, url: aurl };
         var ares = { result: { status: 200, data: ao, outputUrl: aurl, output_url: aurl, url: aurl } };
-        if (DEBUG) { try { $notification.post("AI rieng", ai.f, (DEBUG ? aurl + "  " : "") + "Dang tao anh... " + (isOwner ? "(khong gioi han)" : "(" + (cnt + 1) + "/" + (AI_LIMIT_DAY || "∞") + " hom nay)")); } catch (e) {} }
+        if (DEBUG) { try { $notification.post("AI Filter", ai.f, (DEBUG ? aurl + "  " : "") + "Dang tao anh... " + (isOwner ? "(khong gioi han)" : "(" + (cnt + 1) + "/" + (AI_LIMIT_DAY || "∞") + " hom nay)")); } catch (e) {} }
         $done({ body: JSON.stringify(ares) });
         aiDone = true;
       }
