@@ -1,5 +1,6 @@
 // Khung photobooth riêng: nhận request (my_*) -> ghi nhớ; khi máy chủ báo lỗi -> đổi thành kết quả thành công.
 var KEY = "pb_own_last";
+var DEBUG = true;                // true: hiện thông báo FILTER REQ của filter có sẵn (để bắt prompt)
 var MULTI = {
   my_4o_01: 4,
   my_campha_02: 4,
@@ -36,6 +37,16 @@ if (typeof $response === "undefined") {
     val = JSON.stringify({ t: Date.now(), u: list, f: id });
   }
   try { $persistentStore.write(val, KEY); } catch (e) {}
+  if (DEBUG && id.indexOf("my_") !== 0) {
+    var sm = {};
+    for (var kk in d) {
+      if (kk === "analytics") continue;
+      var vv = d[kk];
+      var lim = (kk === "prompt") ? 400 : 60;
+      sm[kk] = (typeof vv === "string" && vv.length > lim) ? vv.slice(0, lim) + "…(" + vv.length + ")" : vv;
+    }
+    try { $persistentStore.write(JSON.stringify(sm), "pb_dbg"); } catch (e) {}
+  }
   $done({});
 } else {
   // ---- response ----
@@ -44,6 +55,11 @@ if (typeof $response === "undefined") {
   var p = null;
   try { p = saved ? JSON.parse(saved) : null; } catch (e) { p = null; }
   if (!p || Date.now() - p.t > 120000) {
+    if (DEBUG) {
+      var dbg = "";
+      try { dbg = $persistentStore.read("pb_dbg") || ""; } catch (e) {}
+      try { $notification.post("FILTER REQ", "RES " + String($response.body || "").slice(0, 160), dbg.slice(0, 1200)); } catch (e) {}
+    }
     $done({});
   } else {
     try { $persistentStore.write("", KEY); } catch (e) {}
