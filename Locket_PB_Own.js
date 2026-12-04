@@ -3,7 +3,7 @@ var KEY = "pb_own_last";
 // ---- AI riêng (Vercel locket-ai-filter + Cloudflare Workers AI) cho filter có sẵn của Locket ----
 // "fallback": chỉ dùng AI riêng khi server Locket báo lỗi (vd. Not eligible); "always": luôn dùng; "off": tắt
 var AI_MODE = "fallback";
-var AI_SECRET = "DOI_CHUOI_BI_MAT";   // phải trùng biến FILTER_SECRET trên Vercel (locket-ai-filter)
+var AI_SECRET = "W5ZE86HZY4ibMgfSe6OoStvdsx2UDr0W7e4t716OBnc";   // phải trùng biến FILTER_SECRET trên Vercel (locket-ai-filter)
 var DEBUG = false;                // true: hiện thông báo FILTER REQ của filter có sẵn (để bắt prompt)
 var MULTI = {
   my_4o_01: 4,
