@@ -4,8 +4,6 @@
 // Chip trích dẫn: ["câu", "tác giả"]
 var QUOTES = [
   ["Tôi ổn, chỉ là hơi mệt thôi 🙂", "tson"],
-  ["Chúng mày điếc ko sợ súng à", "Sếp Thu - A1-K17 Trường THPT Hùng Vương"],
-  ["Muốn ngồi ở một vị trí không ai ngồi được, thì phải chịu một cảm giác không ai chịu được.", "Sơn Tùng M-TP"],
   ["Cứ sống chậm lại một chút 🌿", "tson"],
   ["Nhớ ai đó nhiều lắm 💭", "tson"],
   ["Hôm nay vậy là đủ rồi ✨", "tson"],
@@ -109,9 +107,16 @@ if (typeof $response === "undefined") {
     ctx.qs = shuffle(ctx.news ? NEWS.map(function (n) { return [n, "LNN Live"]; }) : QUOTES);
     obj = gen(schema, "");
   } else {
-    // không đọc được schema: dự phòng theo kiểu trích dẫn
-    var qs = shuffle(QUOTES), cats = ["pop_music", "greek_philosophy", "famous_modern_figures", "film_and_tv", "athlete"];
-    obj = { quotes: qs.slice(0, 5).map(function (p, i) { return { category: cats[i], quote: p[0], attribution: p[1] }; }) };
+    if (isNews(reqBody)) {
+      // chip Tin nóng: request không có schema, chỉ xin 1 dòng chữ -> trả nhiều khóa chữ phổ biến
+      var h = pick(NEWS);
+      ctx.news = true;
+      obj = { headline: h, caption: h, text: h, title: h, output: h, output_text: h, content: h, message: h, response: h };
+    } else {
+      // không đọc được schema: dự phòng theo kiểu trích dẫn
+      var qs = shuffle(QUOTES), cats = ["pop_music", "greek_philosophy", "famous_modern_figures", "film_and_tv", "athlete"];
+      obj = { quotes: qs.slice(0, 5).map(function (p, i) { return { category: cats[i], quote: p[0], attribution: p[1] }; }) };
+    }
   }
   var res = { result: { status: 200, data: obj } };
   for (var k in obj) res.result[k] = obj[k];
