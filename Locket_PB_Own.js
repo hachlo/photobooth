@@ -6,7 +6,7 @@ var AI_MODE = "fallback";
 var AI_LIMIT_DAY = 10;              // số lượt AI riêng tối đa mỗi ngày cho MỖI tài khoản Locket (trên máy này); 0 = không giới hạn
 // Tài khoản KHÔNG giới hạn: điền uid (hoặc phần đầu của uid). Muốn biết uid của bạn: bật DEBUG = true, áp 1 filter có sẵn, xem dòng "uid" trong thông báo FILTER REQ.
 var UNLIMITED = ["mrmhzt7c27bd"];
-var AI_SECRET = "DOI_CHUOI_BI_MAT";   // phải trùng biến FILTER_SECRET trên Vercel (locket-ai-filter)
+var AI_SECRET = "W5ZE86HZY4ibMgfSe6OoStvdsx2UDr0W7e4t716OBnc";   // phải trùng biến FILTER_SECRET trên Vercel (locket-ai-filter)
 var DEBUG = false;                // true: hiện thông báo FILTER REQ của filter có sẵn (để bắt prompt)
 var MULTI = {
   my_4o_01: 4,
@@ -105,7 +105,7 @@ if (typeof $response === "undefined") {
       for (var ui = 0; ui < UNLIMITED.length; ui++) { if (UNLIMITED[ui] && String(ai.i || "").indexOf(UNLIMITED[ui]) === 0) isOwner = true; }
       var overLimit = !isOwner && AI_LIMIT_DAY > 0 && cnt >= AI_LIMIT_DAY;
       if (overLimit && (AI_MODE === "always" || failed)) {
-        try { $notification.post("AI rieng", "Het luot hom nay", cnt + "/" + AI_LIMIT_DAY + " luot (tai khoan nay)"); } catch (e) {}
+        try { $notification.post("AI Fitler", "Hết lượt tạo ảnh hôm nay", cnt + "/" + AI_LIMIT_DAY + " lượt (tài khoản này)"); } catch (e) {}
       }
       if (!overLimit && (AI_MODE === "always" || failed)) {
         try { $persistentStore.write(String(cnt + 1), cntKey); } catch (e) {}
@@ -115,7 +115,7 @@ if (typeof $response === "undefined") {
         var aurl = "https://api.locketcamera.com/media/" + aname + "?k=" + ak;
         var ao = { outputUrl: aurl, output_url: aurl, url: aurl };
         var ares = { result: { status: 200, data: ao, outputUrl: aurl, output_url: aurl, url: aurl } };
-        if (DEBUG) { try { $notification.post("AI rieng", ai.f, (DEBUG ? aurl + "  " : "") + "Dang tao anh... " + (isOwner ? "(khong gioi han)" : "(" + (cnt + 1) + "/" + (AI_LIMIT_DAY || "∞") + " hom nay)")); } catch (e) {} }
+        if (DEBUG) { try { $notification.post("AI rieng", ai.f, (DEBUG ? aurl + "  " : "") + "Đang tạo ảnh... " + (isOwner ? "(khong gioi han)" : "(" + (cnt + 1) + "/" + (AI_LIMIT_DAY || "∞") + " hôm nay)")); } catch (e) {} }
         $done({ body: JSON.stringify(ares) });
         aiDone = true;
       }
