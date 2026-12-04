@@ -1,11 +1,12 @@
+// Đặt DEBUG = true nếu muốn hiện thông báo chẩn đoán (Caption own OK / Caption REQ)
+var DEBUG = false;
+
 // Thay phản hồi generateCaption (chip trích dẫn, tin nóng...) bằng nội dung của riêng bạn.
 // Script đọc schema trong request rồi tự tạo dữ liệu đúng cấu trúc.
 
 // Chip trích dẫn: ["câu", "tác giả"]
 var QUOTES = [
   ["Tôi ổn, chỉ là hơi mệt thôi 🙂", "tson"],
-  ["Chúng mày điếc ko sợ súng à", "Sếp Thu - A1-K17 Trường THPT Hùng Vương"],
-  ["Muốn ngồi ở một vị trí không ai ngồi được, thì phải chịu một cảm giác không ai chịu được.", "Sơn Tùng M-TP"],
   ["Cứ sống chậm lại một chút 🌿", "tson"],
   ["Nhớ ai đó nhiều lắm 💭", "tson"],
   ["Hôm nay vậy là đủ rồi ✨", "tson"],
@@ -122,6 +123,7 @@ if (typeof $response === "undefined") {
   }
   var res = { result: { status: 200, data: obj } };
   for (var k in obj) res.result[k] = obj[k];
+  if (DEBUG) {
   var dm = reqBody.match(/"description":"([^"]*)"/g) || [];
   var md = reqBody.match(/"model":"([^"]*)"/);
   var diag = (schema ? "schema=OK" : "schema=KHONG") + " news=" + (ctx.news ? "Y" : "N") + " model=" + (md ? md[1] : "?") +
@@ -141,5 +143,6 @@ if (typeof $response === "undefined") {
   try { sm = JSON.stringify(summ(JSON.parse(reqBody), 0)); }
   catch (e) { sm = "PARSE_ERR " + e + " HEAD=" + reqBody.slice(0, 200) + " TAIL=" + reqBody.slice(-300); }
   try { $notification.post("Caption REQ", "len=" + reqBody.length, sm.slice(0, 1500)); } catch (e) {}
+  }
   $done({ body: JSON.stringify(res) });
 }
