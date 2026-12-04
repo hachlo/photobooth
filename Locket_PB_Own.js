@@ -1,6 +1,10 @@
 // Khung photobooth riêng: nhận request (my_*) -> ghi nhớ; khi máy chủ báo lỗi -> đổi thành kết quả thành công.
 var KEY = "pb_own_last";
-var DEBUG = true;                // true: hiện thông báo FILTER REQ của filter có sẵn (để bắt prompt)
+// ---- AI riêng (Vercel locket-ai-filter + Cloudflare Workers AI) cho filter có sẵn của Locket ----
+// "fallback": chỉ dùng AI riêng khi server Locket báo lỗi (vd. Not eligible); "always": luôn dùng; "off": tắt
+var AI_MODE = "fallback";
+var AI_SECRET = "DOI_CHUOI_BI_MAT";   // phải trùng biến FILTER_SECRET trên Vercel (locket-ai-filter)
+var DEBUG = false;                // true: hiện thông báo FILTER REQ của filter có sẵn (để bắt prompt)
 var MULTI = {
   my_4o_01: 4,
   my_campha_02: 4,
@@ -37,6 +41,11 @@ if (typeof $response === "undefined") {
     val = JSON.stringify({ t: Date.now(), u: list, f: id });
   }
   try { $persistentStore.write(val, KEY); } catch (e) {}
+  var aiVal = "";
+  if (AI_MODE !== "off" && id.indexOf("my_") !== 0 && d.image_url && d.prompt) {
+    aiVal = JSON.stringify({ t: Date.now(), u: d.image_url, p: String(d.prompt), f: id });
+  }
+  try { $persistentStore.write(aiVal, "pb_ai_last"); } catch (e) {}
   if (DEBUG && id.indexOf("my_") !== 0) {
     var sm = {};
     for (var kk in d) {
@@ -55,12 +64,35 @@ if (typeof $response === "undefined") {
   var p = null;
   try { p = saved ? JSON.parse(saved) : null; } catch (e) { p = null; }
   if (!p || Date.now() - p.t > 120000) {
-    if (DEBUG) {
-      var dbg = "";
-      try { dbg = $persistentStore.read("pb_dbg") || ""; } catch (e) {}
-      try { $notification.post("FILTER REQ", "RES " + String($response.body || "").slice(0, 160), dbg.slice(0, 1200)); } catch (e) {}
+    var ai = null, aiDone = false;
+    try { var asv = $persistentStore.read("pb_ai_last") || ""; ai = asv ? JSON.parse(asv) : null; } catch (e) { ai = null; }
+    if (ai && Date.now() - ai.t < 120000) {
+      var failed = true;
+      try {
+        var rj = JSON.parse($response.body || "{}");
+        var rr = rj.result || rj;
+        failed = !!(rr.errors || (rr.status && rr.status >= 400) || !(rr.outputUrl || rr.output_url || rr.url || (rr.data && (rr.data.outputUrl || rr.data.url))));
+      } catch (e) { failed = true; }
+      if (AI_MODE === "always" || failed) {
+        try { $persistentStore.write("", "pb_ai_last"); } catch (e) {}
+        var ak = b64url(JSON.stringify({ u: ai.u, p: ai.p, f: ai.f, s: AI_SECRET }));
+        var aname = "ai_" + String(Math.floor(Date.now() / 1000)) + "_" + hex(16) + ".jpg";
+        var aurl = "https://api.locketcamera.com/media/" + aname + "?k=" + ak;
+        var ao = { outputUrl: aurl, output_url: aurl, url: aurl };
+        var ares = { result: { status: 200, data: ao, outputUrl: aurl, output_url: aurl, url: aurl } };
+        try { $notification.post("AI rieng", ai.f, "Dang tao anh..."); } catch (e) {}
+        $done({ body: JSON.stringify(ares) });
+        aiDone = true;
+      }
     }
-    $done({});
+    if (!aiDone) {
+      if (DEBUG) {
+        var dbg = "";
+        try { dbg = $persistentStore.read("pb_dbg") || ""; } catch (e) {}
+        try { $notification.post("FILTER REQ", "RES " + String($response.body || "").slice(0, 160), dbg.slice(0, 1200)); } catch (e) {}
+      }
+      $done({});
+    }
   } else {
     try { $persistentStore.write("", KEY); } catch (e) {}
     var k = b64url(JSON.stringify({ u: p.u, f: p.f }));
