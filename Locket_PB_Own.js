@@ -2,12 +2,12 @@
 var KEY = "pb_own_last";
 // ---- AI riêng (Vercel locket-ai-filter + Cloudflare Workers AI) cho filter có sẵn của Locket ----
 // "fallback": chỉ dùng AI riêng khi server Locket báo lỗi (vd. Not eligible); "always": luôn dùng; "off": tắt
-var AI_MODE = "off";
-var AI_LIMIT_DAY = 10;              // số lượt AI riêng tối đa mỗi ngày cho MỖI tài khoản Locket (trên máy này); 0 = không giới hạn
+var AI_MODE = "fallback";
+var AI_LIMIT_DAY = 0;              // số lượt AI riêng tối đa mỗi ngày cho MỖI tài khoản Locket (trên máy này); 0 = không giới hạn
 // Tài khoản KHÔNG giới hạn: điền uid (hoặc phần đầu của uid). Muốn biết uid của bạn: bật DEBUG = true, áp 1 filter có sẵn, xem dòng "uid" trong thông báo FILTER REQ.
 var UNLIMITED = ["mrMHzT7C27bdAF9XOExm51ED1L72"];
 var AI_SECRET = "W5ZE86HZY4ibMgfSe6OoStvdsx2UDr0W7e4t716OBnc";   // phải trùng biến FILTER_SECRET trên Vercel (locket-ai-filter)
-var DEBUG = true;                // true: hiện thông báo FILTER REQ của filter có sẵn (để bắt prompt)
+var DEBUG = false;                // true: hiện thông báo FILTER REQ của filter có sẵn (để bắt prompt)
 var MULTI = {
   my_4o_01: 4,
   my_campha_02: 4,
