@@ -9,6 +9,7 @@ var UNLIMITED = ["mrMHzT7C27bdAF9XOExm51ED1L72"];
 var AI_SECRET = "W5ZE86HZY4ibMgfSe6OoStvdsx2UDr0W7e4t716OBnc";   // phải trùng biến FILTER_SECRET trên Vercel (locket-ai-filter)
 var DEBUG = false;                // true: hiện thông báo FILTER REQ của filter có sẵn (để bắt prompt)
 var MULTI = {
+  my_molang_01: 4,
   my_4o_01: 4,
   my_campha_02: 4,
   my_hk_02: 4
