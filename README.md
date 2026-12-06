@@ -1,4 +1,4 @@
-# Photobooth cho Locket
+# Photobooth & Khung ảnh cho Locket
 
 Khung ảnh (photobooth) riêng cho Locket, chạy hoàn toàn bằng Shadowrocket + Vercel. Chọn một khung do mình thêm vào, chụp, và Locket nhận về ảnh đã ghép sẵn vào khung.
 
