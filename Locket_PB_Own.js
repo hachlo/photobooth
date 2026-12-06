@@ -25,6 +25,49 @@ function b64url(raw) {
   }
   return out;
 }
+var PB_KEY = "QuozpMBOUaptDrYiLEhLaq-N0rp-YgdDwKZBIH-94sU";   // phải trùng biến PB_KEY trên Vercel
+var PB_TTL = 600000;                      // link hết hạn sau 10 phút
+function u8(s) { var b = unescape(encodeURIComponent(s)), a = [], i = 0; for (; i < b.length; i++) a.push(b.charCodeAt(i)); return a; }
+function sha256(m) {
+  var K = [], H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19], i, j, p = 2, n = 0;
+  while (n < 64) { var pr = true; for (i = 2; i * i <= p; i++) if (p % i === 0) { pr = false; break; } if (pr) { K[n++] = Math.floor((Math.pow(p, 1 / 3) % 1) * 4294967296) | 0; } p++; }
+  var l = m.length, w = m.slice(); w.push(0x80); while (w.length % 64 !== 56) w.push(0);
+  var hi = Math.floor(l * 8 / 4294967296), lo = (l * 8) >>> 0;
+  w.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255, (lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+  function rr(x, n) { return (x >>> n) | (x << (32 - n)); }
+  for (var o = 0; o < w.length; o += 64) {
+    var W = [];
+    for (i = 0; i < 16; i++) W[i] = (w[o + 4 * i] << 24) | (w[o + 4 * i + 1] << 16) | (w[o + 4 * i + 2] << 8) | w[o + 4 * i + 3];
+    for (i = 16; i < 64; i++) { var s0 = rr(W[i - 15], 7) ^ rr(W[i - 15], 18) ^ (W[i - 15] >>> 3), s1 = rr(W[i - 2], 17) ^ rr(W[i - 2], 19) ^ (W[i - 2] >>> 10); W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0; }
+    var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (i = 0; i < 64; i++) {
+      var S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25), ch = (e & f) ^ (~e & g), t1 = (h + S1 + ch + K[i] + W[i]) | 0;
+      var S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22), mj = (a & b) ^ (a & c) ^ (b & c), t2 = (S0 + mj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0; H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  var out = []; for (i = 0; i < 8; i++) out.push((H[i] >>> 24) & 255, (H[i] >>> 16) & 255, (H[i] >>> 8) & 255, H[i] & 255); return out;
+}
+function hmac(key, msg) {
+  if (key.length > 64) key = sha256(key);
+  var ip = [], op = [], i; for (i = 0; i < 64; i++) { var kb = key[i] || 0; ip.push(kb ^ 0x36); op.push(kb ^ 0x5c); }
+  return sha256(op.concat(sha256(ip.concat(msg))));
+}
+function b64bytes(a) {
+  var C = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", o = "", i = 0;
+  for (; i < a.length; i += 3) { var n = (a[i] << 16) | ((a[i + 1] || 0) << 8) | (a[i + 2] || 0); o += C[(n >> 18) & 63] + C[(n >> 12) & 63] + (i + 1 < a.length ? C[(n >> 6) & 63] : "") + (i + 2 < a.length ? C[n & 63] : ""); }
+  return o;
+}
+function pbEncrypt(obj) {
+  var kE = hmac(u8(PB_KEY), u8("enc")), kM = hmac(u8(PB_KEY), u8("mac"));
+  var pt = u8(JSON.stringify({ d: obj, e: Date.now() + PB_TTL })), nonce = [], i, j;
+  for (i = 0; i < 12; i++) nonce.push(Math.floor(Math.random() * 256));
+  var ct = [];
+  for (i = 0; i < pt.length; i += 32) { var ks = hmac(kE, nonce.concat([(i / 32) >>> 8 & 255, (i / 32) & 255])); for (j = 0; j < 32 && i + j < pt.length; j++) ct.push(pt[i + j] ^ ks[j]); }
+  var tag = hmac(kM, nonce.concat(ct)).slice(0, 16);
+  return b64bytes(nonce.concat(ct, tag));
+}
 function b64dec(str) {
   var C = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   str = String(str).replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "");
@@ -135,7 +178,7 @@ if (typeof $response === "undefined") {
     }
   } else {
     try { $persistentStore.write("", KEY); } catch (e) {}
-    var k = b64url(JSON.stringify({ u: p.u, f: p.f }));
+    var k = pbEncrypt({ u: p.u, f: p.f });
     var name = "pb_" + String(Math.floor(Date.now() / 1000)) + "_" + hex(16) + ".jpg";
     var url = "https://api.locketcamera.com/media/" + name + "?k=" + k;
     var o = { outputUrl: url, output_url: url, url: url };
