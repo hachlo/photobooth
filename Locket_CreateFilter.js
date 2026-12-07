@@ -25,6 +25,8 @@ function mk(input, style) {
 var url = "";
 try { url = String($request.url || ""); } catch (e) {}
 var isCreate = /\/createFilter(\?|$)/.test(url), isGet = /\/getFilters(\?|$)/.test(url);
+var isDel = /\/(deleteFilter|removeFilter|deleteLook|removeLook|deleteCustomFilter)(\?|$)/.test(url);
+var isUpd = /\/(updateFilter|renameFilter|editFilter|updateLook)(\?|$)/.test(url);
 
 if (typeof $response === "undefined") {
   if (isCreate) {
@@ -33,7 +35,33 @@ if (typeof $response === "undefined") {
     var d = rb.data || {};
     try { $persistentStore.write(JSON.stringify({ t: Date.now(), i: d.user_input || d.prompt || "", s: d.style || "cutout" }), "cf_last"); } catch (e) {}
   }
+  if (isDel || isUpd) {
+    var qb = {};
+    try { qb = JSON.parse($request.body || "{}"); } catch (e) {}
+    var qd = qb.data || {};
+    try { $persistentStore.write(JSON.stringify(qd), "cf_op"); } catch (e) {}
+  }
   $done({});
+} else if (isDel) {
+  var od = {};
+  try { od = JSON.parse($persistentStore.read("cf_op") || "{}"); } catch (e) {}
+  var tid = String(od.filter_id || od.filterId || od.id || od.uid || "");
+  var left = load().filter(function (x) { return String(x.id) !== tid && String(x.uid) !== tid; });
+  save(left);
+  $done({ body: JSON.stringify({ result: { status: 200, data: { success: true, deleted: true, filter_id: tid } } }) });
+} else if (isUpd) {
+  var ud = {};
+  try { ud = JSON.parse($persistentStore.read("cf_op") || "{}"); } catch (e) {}
+  var uid2 = String(ud.filter_id || ud.filterId || ud.id || ud.uid || "");
+  var lst = load(), hit = null;
+  lst.forEach(function (x) { if (String(x.id) === uid2) hit = x; });
+  if (hit) {
+    var nn = ud.name || ud.title || ud.user_input || ud.prompt;
+    if (nn) { hit.name = shortName(nn); hit.title = { en: hit.name, vi: hit.name }; if (ud.user_input || ud.prompt) hit.prompt = String(ud.user_input || ud.prompt); }
+    save(lst);
+  }
+  var rd = { success: true }; if (hit) { rd.filter = hit; for (var kk in hit) rd[kk] = hit[kk]; }
+  $done({ body: JSON.stringify({ result: { status: 200, data: rd } }) });
 } else if (isCreate) {
   var last = {};
   try { last = JSON.parse($persistentStore.read("cf_last") || "{}"); } catch (e) {}
