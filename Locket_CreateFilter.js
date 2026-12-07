@@ -26,8 +26,8 @@ function mk(input, style) {
 var url = "";
 try { url = String($request.url || ""); } catch (e) {}
 var isCreate = /\/createFilter(\?|$)/.test(url), isGet = /\/getFilters(\?|$)/.test(url);
-var isDel = /\/(deleteFilter|removeFilter|deleteLook|removeLook|deleteCustomFilter)(\?|$)/.test(url);
-var isUpd = /\/(updateFilter|renameFilter|editFilter|updateLook)(\?|$)/.test(url);
+var isDel = /\/(delete|remove)\w*(filter|look)\w*(\?|$)/i.test(url);
+var isUpd = /\/(update|rename|edit|patch)\w*(filter|look)\w*(\?|$)/i.test(url);
 
 if (typeof $response === "undefined") {
   if (isCreate) {
@@ -36,7 +36,7 @@ if (typeof $response === "undefined") {
     var d = rb.data || {};
     try { $persistentStore.write(JSON.stringify({ t: Date.now(), i: d.user_input || d.prompt || "", s: d.style || "cutout" }), "cf_last"); } catch (e) {}
   }
-  if (isDel || isUpd) {
+  if (isDel || isUpd || !(isCreate || isGet)) {
     var qb = {};
     try { qb = JSON.parse($request.body || "{}"); } catch (e) {}
     var qd = qb.data || {};
@@ -85,5 +85,6 @@ if (typeof $response === "undefined") {
   if (!j.result.status) j.result.status = 200;
   $done({ body: JSON.stringify(j) });
 } else {
+  if (DEBUG) { try { $notification.post("CF lạ", url.replace(/^https:\/\/api\.locketcamera\.com/, ""), "Chưa có xử lý cho đường dẫn này"); } catch (e) {} }
   $done({});
 }
