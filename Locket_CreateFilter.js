@@ -3,8 +3,33 @@
 // - getFilters: trả thêm các bộ lọc đã tạo vào danh sách.
 // Khi dùng bộ lọc, app gọi generateFilteredImage -> Locket_PB_Own.js chuyển sang AI riêng của bạn.
 var DEBUG = true;   // true: hiện thông báo mỗi lần xoá/sửa để biết app gọi gì (tắt khi xong: false)
-var KEY = "cf_list";
 var MAX_KEEP = 30;
+// Mỗi tài khoản Locket 1 danh sách riêng: lấy uid từ JWT trong header Authorization.
+function b64d(s) {
+  s = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "=";
+  var c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", o = "", b = 0, n = 0;
+  for (var i = 0; i < s.length; i++) {
+    var v = c.indexOf(s[i]); if (v < 0) continue;
+    b = (b << 6) | v; n += 6;
+    if (n >= 8) { n -= 8; o += String.fromCharCode((b >> n) & 255); }
+  }
+  try { return decodeURIComponent(escape(o)); } catch (e) { return o; }
+}
+function acc() {
+  try {
+    var h = $request.headers || {}, a = "";
+    for (var k in h) if (k.toLowerCase() === "authorization") a = String(h[k]);
+    var t = a.replace(/^Bearer\s+/i, "").split(".");
+    if (t.length >= 2) {
+      var p = JSON.parse(b64d(t[1]));
+      var u = p.user_id || p.uid || p.sub || p.localId || "";
+      if (u) return String(u).slice(0, 40);
+    }
+  } catch (e) {}
+  return "default";
+}
+var ACC = acc();
+var KEY = "cf_list_" + ACC;
 function load() { try { return JSON.parse($persistentStore.read(KEY) || "[]"); } catch (e) { return []; } }
 function save(a) { try { $persistentStore.write(JSON.stringify(a.slice(-MAX_KEEP)), KEY); } catch (e) {} }
 function hex(n) { var s = ""; while (s.length < n) s += Math.floor(Math.random() * 16).toString(16); return s; }
@@ -34,18 +59,18 @@ if (typeof $response === "undefined") {
     var rb = {};
     try { rb = JSON.parse($request.body || "{}"); } catch (e) {}
     var d = rb.data || {};
-    try { $persistentStore.write(JSON.stringify({ t: Date.now(), i: d.user_input || d.prompt || "", s: d.style || "cutout" }), "cf_last"); } catch (e) {}
+    try { $persistentStore.write(JSON.stringify({ t: Date.now(), i: d.user_input || d.prompt || "", s: d.style || "cutout" }), "cf_last_"+ACC); } catch (e) {}
   }
   if (isDel || isUpd || !(isCreate || isGet)) {
     var qb = {};
     try { qb = JSON.parse($request.body || "{}"); } catch (e) {}
     var qd = qb.data || {};
-    try { $persistentStore.write(JSON.stringify(qd), "cf_op"); } catch (e) {}
+    try { $persistentStore.write(JSON.stringify(qd), "cf_op_"+ACC); } catch (e) {}
   }
   $done({});
 } else if (isDel) {
   var od = {};
-  try { od = JSON.parse($persistentStore.read("cf_op") || "{}"); } catch (e) {}
+  try { od = JSON.parse($persistentStore.read("cf_op_"+ACC) || "{}"); } catch (e) {}
   var tid = String(od.filter_id || od.filterId || od.id || od.uid || "");
   var left = load().filter(function (x) { return String(x.id) !== tid && String(x.uid) !== tid; });
   save(left);
@@ -53,7 +78,7 @@ if (typeof $response === "undefined") {
   $done({ body: JSON.stringify({ result: { status: 200, data: { success: true, deleted: true, filter_id: tid } } }) });
 } else if (isUpd) {
   var ud = {};
-  try { ud = JSON.parse($persistentStore.read("cf_op") || "{}"); } catch (e) {}
+  try { ud = JSON.parse($persistentStore.read("cf_op_"+ACC) || "{}"); } catch (e) {}
   var uid2 = String(ud.filter_id || ud.filterId || ud.id || ud.uid || "");
   var lst = load(), hit = null;
   lst.forEach(function (x) { if (String(x.id) === uid2) hit = x; });
@@ -67,7 +92,7 @@ if (typeof $response === "undefined") {
   $done({ body: JSON.stringify({ result: { status: 200, data: rd } }) });
 } else if (isCreate) {
   var last = {};
-  try { last = JSON.parse($persistentStore.read("cf_last") || "{}"); } catch (e) {}
+  try { last = JSON.parse($persistentStore.read("cf_last_"+ACC) || "{}"); } catch (e) {}
   var f = mk(last.i, last.s), list = load();
   list.push(f); save(list);
   var data = { filter: f, filter_id: f.id, id: f.id, uid: f.id };
