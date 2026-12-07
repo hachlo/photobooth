@@ -111,8 +111,15 @@ if (typeof $response === "undefined") {
   }
   try { $persistentStore.write(val, KEY); } catch (e) {}
   var aiVal = "";
-  if (AI_MODE !== "off" && id.indexOf("my_") !== 0 && d.image_url && d.prompt) {
-    aiVal = JSON.stringify({ t: Date.now(), u: d.image_url, p: String(d.prompt), f: id, i: uidOf($request.headers) });
+  var aiPrompt = d.prompt ? String(d.prompt) : "";
+  if (!aiPrompt && id.indexOf("usr_") === 0) {
+    // look tự tạo ("Tạo diện mạo"): lấy mô tả đã lưu bởi Locket_CreateFilter.js
+    var up = "";
+    try { up = $persistentStore.read("cf_prompt_" + id) || ""; } catch (e) {}
+    if (up) aiPrompt = "Edit this photo: " + up + ". Keep the person's face, identity, pose and the background unchanged; only apply the requested change, photorealistic.";
+  }
+  if (AI_MODE !== "off" && id.indexOf("my_") !== 0 && d.image_url && aiPrompt) {
+    aiVal = JSON.stringify({ t: Date.now(), u: d.image_url, p: aiPrompt, f: id, i: uidOf($request.headers) });
   }
   try { $persistentStore.write(aiVal, "pb_ai_last"); } catch (e) {}
   if (DEBUG && id.indexOf("my_") !== 0) {

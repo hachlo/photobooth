@@ -2,7 +2,7 @@
 // - createFilter: nhận mô tả của bạn, lưu thành 1 bộ lọc, trả về thành công (thay vì 403 "Feature not enabled").
 // - getFilters: trả thêm các bộ lọc đã tạo vào danh sách.
 // Khi dùng bộ lọc, app gọi generateFilteredImage -> Locket_PB_Own.js chuyển sang AI riêng của bạn.
-var DEBUG = false;   // true: hiện thông báo mỗi lần xoá/sửa để biết app gọi gì (tắt khi xong: false)
+var DEBUG = true;   // true: hiện thông báo mỗi lần xoá/sửa để biết app gọi gì (tắt khi xong: false)
 var MAX_KEEP = 30;
 // Mỗi tài khoản Locket 1 danh sách riêng: lấy uid từ JWT trong header Authorization.
 function b64d(s) {
@@ -95,6 +95,7 @@ if (typeof $response === "undefined") {
   try { last = JSON.parse($persistentStore.read("cf_last_"+ACC) || "{}"); } catch (e) {}
   var f = mk(last.i, last.s), list = load();
   list.push(f); save(list);
+  try { $persistentStore.write(String(f.prompt), "cf_prompt_" + f.id); } catch (e) {}
   var data = { filter: f, filter_id: f.id, id: f.id, uid: f.id };
   for (var k in f) data[k] = f[k];
   $done({ body: JSON.stringify({ result: { status: 200, data: data, filter: f } }) });
