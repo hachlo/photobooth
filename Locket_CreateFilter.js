@@ -2,6 +2,7 @@
 // - createFilter: nhận mô tả của bạn, lưu thành 1 bộ lọc, trả về thành công (thay vì 403 "Feature not enabled").
 // - getFilters: trả thêm các bộ lọc đã tạo vào danh sách.
 // Khi dùng bộ lọc, app gọi generateFilteredImage -> Locket_PB_Own.js chuyển sang AI riêng của bạn.
+var DEBUG = true;   // true: hiện thông báo mỗi lần xoá/sửa để biết app gọi gì (tắt khi xong: false)
 var KEY = "cf_list";
 var MAX_KEEP = 30;
 function load() { try { return JSON.parse($persistentStore.read(KEY) || "[]"); } catch (e) { return []; } }
@@ -48,6 +49,7 @@ if (typeof $response === "undefined") {
   var tid = String(od.filter_id || od.filterId || od.id || od.uid || "");
   var left = load().filter(function (x) { return String(x.id) !== tid && String(x.uid) !== tid; });
   save(left);
+  if (DEBUG) { try { $notification.post("CF xoá", url.replace(/^https:\/\/api\.locketcamera\.com/, ""), "REQ " + JSON.stringify(od).slice(0, 300) + " | id=" + tid + " | còn " + left.length); } catch (e) {} }
   $done({ body: JSON.stringify({ result: { status: 200, data: { success: true, deleted: true, filter_id: tid } } }) });
 } else if (isUpd) {
   var ud = {};
@@ -60,6 +62,7 @@ if (typeof $response === "undefined") {
     if (nn) { hit.name = shortName(nn); hit.title = { en: hit.name, vi: hit.name }; if (ud.user_input || ud.prompt) hit.prompt = String(ud.user_input || ud.prompt); }
     save(lst);
   }
+  if (DEBUG) { try { $notification.post("CF sửa", url.replace(/^https:\/\/api\.locketcamera\.com/, ""), "REQ " + JSON.stringify(ud).slice(0, 300)); } catch (e) {} }
   var rd = { success: true }; if (hit) { rd.filter = hit; for (var kk in hit) rd[kk] = hit[kk]; }
   $done({ body: JSON.stringify({ result: { status: 200, data: rd } }) });
 } else if (isCreate) {
