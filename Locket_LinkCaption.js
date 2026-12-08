@@ -8,6 +8,15 @@ try {
   var j = JSON.parse(body);
   var d = j.data || j;
   var before = JSON.stringify(d.overlays || null);
+  // ===== DEBUG LINK ORIGINAL =====
+try {
+    console.log("LINK ORIGINAL: " + before);
+    $notification.post(
+        "DEBUG LINK ORIGINAL",
+        "postMomentV2",
+        before
+    );
+} catch (e) {}
   var changed = false;
   function pick(o, keys) { for (var i = 0; i < keys.length; i++) { var v = o[keys[i]]; if (typeof v === "string" && v) return v; } return ""; }
   function fix(o) {
@@ -25,7 +34,7 @@ try {
       changed = true;
     }
   }
-  if (d.overlays) fix(d.overlays);
+ // if (d.overlays) fix(d.overlays);
   if (changed) {
     out = JSON.stringify(j);
     if (DEBUG) { try { $notification.post("Link→caption", "đã đổi overlay", "TRƯỚC " + before.slice(0, 450) + " | SAU " + JSON.stringify(d.overlays).slice(0, 450)); } catch (e) {} }
