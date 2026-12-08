@@ -8,7 +8,6 @@ try {
   var j = JSON.parse(body);
   var d = j.data || j;
   var before = JSON.stringify(d.overlays || null);
-  // ===== DEBUG LINK ORIGINAL =====
 try {
     console.log("LINK ORIGINAL: " + before);
     $notification.post(
