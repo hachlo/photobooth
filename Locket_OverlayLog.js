@@ -2,6 +2,8 @@
 // Hiện thông báo chứa nội dung trả về (chia nhiều thông báo nếu dài), không sửa gì, không gửi đi đâu.
 // Lấy xong thì tắt/xoá dòng module này.
 var body = $response.body || "";
+console.log("OVERLAYDATA len=" + body.length + " status=" + $response.status);
+console.log("OVERLAYDATA " + body.slice(0, 20000));
 try {
   var s = body.length > 6000 ? body.slice(0, 6000) : body;
   $persistentStore.write(s, "overlay_dump");
