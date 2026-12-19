@@ -11,6 +11,7 @@ var DEBUG = true;                // true: hiện thông báo FILTER REQ của fi
 var MULTI = {
   my_molang_01: 4,
   my_dog_bakery: 4,
+  my_apple_01: 2,
   my_4o_01: 4,
   my_campha_02: 4,
   my_hk_02: 4
