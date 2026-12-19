@@ -10,6 +10,12 @@ var AI_SECRET = "W5ZE86HZY4ibMgfSe6OoStvdsx2UDr0W7e4t716OBnc";   // phải trùn
 var DEBUG = true;                // true: hiện thông báo FILTER REQ của filter có sẵn (để bắt prompt)
 var MULTI = {
   my_molang_01: 4,
+  my_molang_pool_01: 4,
+  my_harufilm_01: 4,
+  my_molang_summer_01: 4,
+  my_oermore_01: 4,
+  my_pinkstars_01: 4,
+  my_quack_01: 4,
   my_dog_bakery: 4,
   my_apple_01: 2,
   my_4o_01: 4,
