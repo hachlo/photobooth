@@ -4,7 +4,7 @@
 // Chỉ ép 1 lần mỗi GAP_MIN phút, và chỉ khi script chính chưa sửa cấu hình gần đây (tránh lặp).
 // THỬ NGHIỆM: chưa kiểm chứng trên máy thật.
 var GAP_MIN = 60;
-var FORCE_TEST = false;   // true: ép mỗi lần mở app (chỉ để thử, nhớ tắt lại)
+var FORCE_TEST = true;   // true: ép mỗi lần mở app (chỉ để thử, nhớ tắt lại)
 var now = Date.now();
 function num(k) { try { return parseInt($persistentStore.read(k), 10) || 0; } catch (e) { return 0; } }
 var lastMod = num("rc_last_modified");   // lần cuối script chính sửa cấu hình (ghi trong Locket_Unlocked_Clean.js)
