@@ -1,0 +1,19 @@
+// Ép Firebase Remote Config fetch lại ngay (bỏ qua hạn ~12 giờ) khi bạn bật VPN lại.
+// Cách làm: app Locket nghe kênh realtime của Firebase. Khi kênh báo "có phiên bản cấu hình mới"
+// thì app fetch ngay, không xét hạn 12 giờ. Script trả thông báo giả cho kênh này.
+// Chỉ ép 1 lần mỗi GAP_MIN phút, và chỉ khi script chính chưa sửa cấu hình gần đây (tránh lặp).
+// THỬ NGHIỆM: chưa kiểm chứng trên máy thật.
+var GAP_MIN = 60;
+var now = Date.now();
+function num(k) { try { return parseInt($persistentStore.read(k), 10) || 0; } catch (e) { return 0; } }
+var lastMod = num("rc_last_modified");   // lần cuối script chính sửa cấu hình (ghi trong Locket_Unlocked_Clean.js)
+var lastForce = num("rc_last_force");
+var stale = now - lastMod > GAP_MIN * 60000;
+var cool = now - lastForce > GAP_MIN * 60000;
+if (stale && cool) {
+  try { $persistentStore.write(String(now), "rc_last_force"); } catch (e) {}
+  console.log("RC_REALTIME ép fetch (lastMod " + (lastMod ? Math.round((now - lastMod) / 60000) + " phút trước" : "chưa có") + ")");
+  $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ latestTemplateVersionNumber: "999999" }) } });
+} else {
+  $done({});
+}
