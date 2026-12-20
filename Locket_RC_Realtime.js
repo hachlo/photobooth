@@ -6,7 +6,7 @@
 var STALE_MIN = 2;    // chỉ ép nếu script chính chưa sửa cấu hình trong ngần này phút (tránh lặp ngay sau lần ép)
 var COOL_MIN = 10;    // tối thiểu cách nhau ngần này phút giữa hai lần ép
 var NOTIFY = true;        // true: hiện thông báo trên màn hình khi script chạy (để kiểm tra, xong thì đặt false)
-var FORCE_TEST = false;   // true: ép mỗi lần mở app (chỉ để thử, nhớ tắt lại)
+var FORCE_TEST = true;   // true: ép mỗi lần mở app (chỉ để thử, nhớ tắt lại)
 var now = Date.now();
 function num(k) { try { return parseInt($persistentStore.read(k), 10) || 0; } catch (e) { return 0; } }
 var lastMod = num("rc_last_modified");   // lần cuối script chính sửa cấu hình (ghi trong Locket_Unlocked_Clean.js)
