@@ -11,6 +11,10 @@ var DEBUG = true;                // true: hiện thông báo FILTER REQ của fi
 var MULTI = {
   my_molang_01: 4,
   my_molang_pool_01: 4,
+  my_yichae_01: 4,
+  my_sena_01: 4,
+  my_momoland_01: 4,
+  my_renjun_01: 4,
   my_harufilm_01: 4,
   my_molang_summer_01: 4,
   my_asahi_01: 4,
