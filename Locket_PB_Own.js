@@ -6,8 +6,9 @@ var AI_MODE = "fallback";
 var AI_LIMIT_DAY = 10;              // số lượt AI riêng tối đa mỗi ngày cho MỖI tài khoản Locket (trên máy này); 0 = không giới hạn
 // Tài khoản KHÔNG giới hạn: điền uid (hoặc phần đầu của uid). Muốn biết uid của bạn: bật DEBUG = true, áp 1 filter có sẵn, xem dòng "uid" trong thông báo FILTER REQ.
 var UNLIMITED = ["mrMHzT7C27bdAF9XOExm51ED1L72"];
-var AI_SECRET = "W5ZE86HZY4ibMgfSe6OoStvdsx2UDr0W7e4t716OBnc";   // phải trùng biến FILTER_SECRET trên Vercel (locket-ai-filter)
-var DEBUG = true;                // true: hiện thông báo FILTER REQ của filter có sẵn (để bắt prompt)
+var AI_SECRET = "";   // KHÔNG ghi khóa vào file: nạp 1 lần bằng Locket_Setup_Secrets.js (lưu trong máy)
+try { AI_SECRET = $persistentStore.read("lk_ai_secret") || ""; } catch (e) {}
+var DEBUG = false;                // true: hiện thông báo FILTER REQ của filter có sẵn (để bắt prompt)
 var MULTI = {
   my_molang_01: 4,
   my_molang_pool_01: 4,
@@ -48,7 +49,8 @@ function b64url(raw) {
   }
   return out;
 }
-var PB_KEY = "QuozpMBOUaptDrYiLEhLaq-N0rp-YgdDwKZBIH-94sU";   // phải trùng biến PB_KEY trên Vercel
+var PB_KEY = "";   // nạp bằng Locket_Setup_Secrets.js
+try { PB_KEY = $persistentStore.read("lk_pb_key") || ""; } catch (e) {}
 var PB_TTL = 600000;                      // link hết hạn sau 10 phút
 function u8(s) { var b = unescape(encodeURIComponent(s)), a = [], i = 0; for (; i < b.length; i++) a.push(b.charCodeAt(i)); return a; }
 function sha256(m) {
@@ -77,6 +79,7 @@ function hmac(key, msg) {
   var ip = [], op = [], i; for (i = 0; i < 64; i++) { var kb = key[i] || 0; ip.push(kb ^ 0x36); op.push(kb ^ 0x5c); }
   return sha256(op.concat(sha256(ip.concat(msg))));
 }
+function hexb(a) { var o = "", i = 0; for (; i < a.length; i++) o += (a[i] < 16 ? "0" : "") + a[i].toString(16); return o; }
 function b64bytes(a) {
   var C = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", o = "", i = 0;
   for (; i < a.length; i += 3) { var n = (a[i] << 16) | ((a[i + 1] || 0) << 8) | (a[i + 2] || 0); o += C[(n >> 18) & 63] + C[(n >> 12) & 63] + (i + 1 < a.length ? C[(n >> 6) & 63] : "") + (i + 2 < a.length ? C[n & 63] : ""); }
@@ -185,10 +188,11 @@ if (typeof $response === "undefined") {
         $done({ body: JSON.stringify({ result: { errors: ["Generation limit reached"], status: 430 } }) });
         aiDone = true;
       }
-      if (!aiDone && !overLimit && (AI_MODE === "always" || failed)) {
+      if (!aiDone && !overLimit && AI_SECRET && (AI_MODE === "always" || failed)) {
         try { $persistentStore.write(String(cnt + 1), cntKey); } catch (e) {}
         try { $persistentStore.write("", "pb_ai_last"); } catch (e) {}
-        var ak = b64url(JSON.stringify({ u: ai.u, p: ai.p, f: ai.f, i: ai.i, s: AI_SECRET }));
+        var akp = b64url(JSON.stringify({ u: ai.u, p: ai.p, f: ai.f, i: ai.i, t: Date.now() }));
+        var ak = akp + "." + hexb(hmac(u8(AI_SECRET), u8(akp)));
         var aname = "ai_" + String(Math.floor(Date.now() / 1000)) + "_" + hex(16) + ".jpg";
         var aurl = "https://api.locketcamera.com/media/" + aname + "?k=" + ak;
         var ao = { outputUrl: aurl, output_url: aurl, url: aurl };
@@ -208,6 +212,8 @@ if (typeof $response === "undefined") {
     }
   } else {
     try { $persistentStore.write("", KEY); } catch (e) {}
+    if (!PB_KEY) { try { $notification.post("Photobooth", "Chưa nạp khóa", "Chạy Locket_Setup_Secrets.js trước"); } catch (e) {} $done({}); }
+    else {
     var k = pbEncrypt({ u: p.u, f: p.f });
     var name = "pb_" + String(Math.floor(Date.now() / 1000)) + "_" + hex(16) + ".jpg";
     var url = "https://api.locketcamera.com/media/" + name + "?k=" + k;
@@ -215,5 +221,6 @@ if (typeof $response === "undefined") {
     var res = { result: { status: 200, data: o, outputUrl: url, output_url: url, url: url } };
     if (DEBUG) { try { $notification.post("Photobooth & Frame (beta)", p.f, url); } catch (e) {} }
     $done({ body: JSON.stringify(res) });
+    }
   }
 }
