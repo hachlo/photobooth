@@ -6,8 +6,7 @@ var AI_MODE = "fallback";
 var AI_LIMIT_DAY = 10;              // số lượt AI riêng tối đa mỗi ngày cho MỖI tài khoản Locket (trên máy này); 0 = không giới hạn
 // Tài khoản KHÔNG giới hạn: điền uid (hoặc phần đầu của uid). Muốn biết uid của bạn: bật DEBUG = true, áp 1 filter có sẵn, xem dòng "uid" trong thông báo FILTER REQ.
 var UNLIMITED = ["mrMHzT7C27bdAF9XOExm51ED1L72"];
-var AI_SECRET = "";   // KHÔNG ghi khóa vào file: nạp 1 lần bằng Locket_Setup_Secrets.js (lưu trong máy)
-try { AI_SECRET = $persistentStore.read("lk_ai_secret") || ""; } catch (e) {}
+var AI_SECRET = "-G2dY-qn0yy84KGGwHPrPwPAgSNzU6wprAtPVmcW2sY";   // = FILTER_SECRET trên Vercel (locket-ai-filter)
 var DEBUG = false;                // true: hiện thông báo FILTER REQ của filter có sẵn (để bắt prompt)
 var MULTI = {
   my_molang_01: 4,
@@ -49,8 +48,7 @@ function b64url(raw) {
   }
   return out;
 }
-var PB_KEY = "";   // nạp bằng Locket_Setup_Secrets.js
-try { PB_KEY = $persistentStore.read("lk_pb_key") || ""; } catch (e) {}
+var PB_KEY = "qqi19N0ojVm5EmCSZngLgnGUcu8_qwhf5_jP2br4oyM";   // = PB_KEY trên Vercel (photobooth-compose)
 var PB_TTL = 600000;                      // link hết hạn sau 10 phút
 function u8(s) { var b = unescape(encodeURIComponent(s)), a = [], i = 0; for (; i < b.length; i++) a.push(b.charCodeAt(i)); return a; }
 function sha256(m) {
